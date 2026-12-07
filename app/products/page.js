@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, ChevronDown, ChevronUp } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
+import ProductsIntro from '@/components/ProductsIntro';
 import { ALL_PRODUCTS } from '@/lib/productsData';
 
 function ProductsContent() {
@@ -249,9 +250,12 @@ function ProductsContent() {
 
 const ProductsPage = () => {
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <ProductsContent />
-    </Suspense>
+    <>
+      <ProductsIntro />
+      <Suspense fallback={<div>Loading...</div>}>
+        <ProductsContent />
+      </Suspense>
+    </>
   );
 };
 
