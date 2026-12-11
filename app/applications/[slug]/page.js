@@ -1,6 +1,7 @@
 
 import { APPLICATIONS } from '@/lib/mockData';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
@@ -10,23 +11,13 @@ export async function generateStaticParams() {
   }));
 }
 
-const ApplicationDetailPage = ({ params }) => {
+const ApplicationDetailPage = async (props) => {
+  const params = await props.params;
   const application = APPLICATIONS.find(
     (app) => app.slug === params.slug
   );
 
-  if (!application) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-center">
-        <div>
-          <h1 className="text-3xl font-bold mb-4">Application Not Found</h1>
-          <Link href="/applications" className="btn primary">
-            Back to Applications
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  if (!application) notFound();
 
   return (
     <div>

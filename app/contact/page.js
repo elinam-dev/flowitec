@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { MapPin, Phone, Mail, Clock, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { BRANCHES } from '@/lib/mockData';
 import AfricaMap2D from '@/components/Africamap2D';
+import HoneypotField from '@/components/HoneypotField';
+import { submitForm } from '@/lib/submitForm';
 
 const ContactPage = () => {
   const [formData, setFormData] = useState({
@@ -16,44 +18,34 @@ const ContactPage = () => {
     message: '',
     consent: false
   });
+  const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
   const [selectedOffice, setSelectedOffice] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setSubmitStatus(null);
 
-    try {
-      const response = await fetch('/api/quote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData)
+    const result = await submitForm('/api/forms/contact', { ...formData, website: honeypot });
+    if (result.ok) {
+      setSubmitStatus({ type: 'success', message: 'Thank you! We will contact you soon.' });
+      setFormData({
+        name: '',
+        company: '',
+        email: '',
+        phone: '',
+        country: '',
+        interest: '',
+        message: '',
+        consent: false
       });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setSubmitStatus({ type: 'success', message: 'Thank you! We will contact you soon.' });
-        setFormData({
-          name: '',
-          company: '',
-          email: '',
-          phone: '',
-          country: '',
-          interest: '',
-          message: '',
-          consent: false
-        });
-      } else {
-        setSubmitStatus({ type: 'error', message: data.error || 'Something went wrong. Please try again.' });
-      }
-    } catch (error) {
-      setSubmitStatus({ type: 'error', message: 'Network error. Please try again.' });
-    } finally {
-      setIsSubmitting(false);
+    } else {
+      setSubmitStatus({ type: 'error', message: result.error });
     }
+    setIsSubmitting(false);
   };
 
   const handleChange = (e) => {
@@ -208,7 +200,8 @@ const ContactPage = () => {
             </div>
 
             <div className="bg-card p-8 rounded-lg shadow-md">
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="relative space-y-6">
+                <HoneypotField value={honeypot} onChange={setHoneypot} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium mb-2" htmlFor="name">Name *</label>

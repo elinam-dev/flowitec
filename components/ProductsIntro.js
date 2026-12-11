@@ -27,7 +27,10 @@ export default function ProductsIntro() {
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion || !canShowTransparentWebm()) {
+    // Don't spend a visitor's data on a decorative video when they've asked to save data or are on 2G
+    const connection = navigator.connection;
+    const constrained = connection?.saveData || ['slow-2g', '2g'].includes(connection?.effectiveType);
+    if (reducedMotion || constrained || !canShowTransparentWebm()) {
       setPhase('done');
       return;
     }

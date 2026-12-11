@@ -13,9 +13,10 @@ export const metadata = {
 };
 
 // Dynamically import client-only components
-const HeroVideo = dynamic(() => import('@/components/HeroVideo'), { ssr: false });
+// (these are client components; they only touch browser APIs inside effects, so server rendering is safe)
+const HeroVideo = dynamic(() => import('@/components/HeroVideo'));
 const ProductCard = dynamic(() => import('@/components/ProductCard'));
-const QuoteForm = dynamic(() => import('@/components/QuoteForm'), { ssr: false });
+const QuoteForm = dynamic(() => import('@/components/QuoteForm'));
 
 export default function Home() {
   const industries = getHomeIndustries().slice(0, 6);

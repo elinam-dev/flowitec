@@ -1,10 +1,11 @@
 import { JOBS } from '@/lib/mockData';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { ArrowLeft, Briefcase, MapPin, Clock } from 'lucide-react';
 import ApplicationForm from '@/components/ApplicationForm';
 
 export async function generateStaticParams() {
-  return JOBS.map((job) => ({
+  return JOBS.filter((job) => job.isActive).map((job) => ({
     slug: job.slug,
   }));
 }
@@ -13,19 +14,11 @@ function getJob(slug) {
   return JOBS.find(job => job.slug === slug && job.isActive);
 }
 
-const CareerDetailPage = ({ params }) => {
-  const job = getJob(params.slug);
+const CareerDetailPage = async ({ params }) => {
+  const { slug } = await params;
+  const job = getJob(slug);
 
-  if (!job) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold mb-4">Job Not Found</h1>
-          <Link href="/careers" className="btn primary">Back to Careers</Link>
-        </div>
-      </div>
-    );
-  }
+  if (!job) notFound();
 
   return (
     <div>

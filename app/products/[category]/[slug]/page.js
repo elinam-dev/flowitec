@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { Download, ArrowLeft } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import { ALL_PRODUCTS } from '@/lib/productsData';
@@ -24,20 +25,10 @@ async function getProduct(category, slug) {
 
 
 const ProductDetailPage = async ({ params }) => {
-  const data = await getProduct(params.category, params.slug);
+  const { category, slug } = await params;
+  const data = await getProduct(category, slug);
   
-  if (!data || !data.product) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold mb-4">Product Not Found</h1>
-          <Link href="/products" className="btn primary">
-            Back to Products
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  if (!data || !data.product) notFound();
   
   const { product, related: relatedProducts } = data;
 

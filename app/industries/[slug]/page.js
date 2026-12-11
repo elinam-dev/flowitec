@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { ArrowLeft, Download, MapPin, Phone, Mail } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
 import { BRANCHES } from '@/lib/mockData';
@@ -30,19 +31,11 @@ function getIndustryData(slug) {
   return { industry, products };
 }
 
-const IndustryDetailPage = ({ params }) => {
-  const data = getIndustryData(params.slug);
+const IndustryDetailPage = async ({ params }) => {
+  const { slug } = await params;
+  const data = getIndustryData(slug);
   
-  if (!data || !data.industry) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold mb-4">Industry Not Found</h1>
-          <Link href="/industries" className="btn primary">Back to Industries</Link>
-        </div>
-      </div>
-    );
-  }
+  if (!data || !data.industry) notFound();
   
   const { industry, products } = data;
 

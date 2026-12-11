@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import HoneypotField from '@/components/HoneypotField';
+import { submitForm } from '@/lib/submitForm';
 
 const QuoteForm = () => {
   const [formData, setFormData] = useState({
@@ -11,28 +13,24 @@ const QuoteForm = () => {
     message: '',
     consent: false
   });
+  const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
+    setError(null);
 
-    try {
-      const response = await fetch('/api/quote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      if (response.ok) {
-        setSubmitted(true);
-        setFormData({ name: '', email: '', phone: '', company: '', message: '', consent: false });
-      }
-    } catch (error) {
-      console.error('Error:', error);
+    const result = await submitForm('/api/quote', { ...formData, website: honeypot });
+    if (result.ok) {
+      setSubmitted(true);
+      setFormData({ name: '', email: '', phone: '', company: '', message: '', consent: false });
+    } else {
+      setError(result.error);
     }
-
     setIsSubmitting(false);
   };
 
@@ -50,7 +48,8 @@ const QuoteForm = () => {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="relative space-y-4">
+      <HoneypotField value={honeypot} onChange={setHoneypot} />
       <div>
         <input
           type="text"
@@ -96,9 +95,12 @@ const QuoteForm = () => {
       <div>
         <textarea
           name="message"
-          placeholder="Tell us about your requirements..."
+          placeholder="Tell us about your requirements... *"
+          aria-label="Your requirements"
           value={formData.message}
           onChange={handleChange}
+          required
+          maxLength={5000}
           rows={4}
           className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
         />
@@ -116,6 +118,9 @@ const QuoteForm = () => {
           <a href="/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">Privacy Policy</a>. *
         </span>
       </label>
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>
+      )}
       <button
         type="submit"
         disabled={isSubmitting}

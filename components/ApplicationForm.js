@@ -2,6 +2,11 @@
 
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import { submitForm } from '@/lib/submitForm';
+import HoneypotField from '@/components/HoneypotField';
+
+// Matches the server limit (the host rejects uploads over 4.5MB)
+const MAX_CV_BYTES = 4 * 1024 * 1024;
 
 export default function ApplicationForm({ job }) {
   const [showApplyForm, setShowApplyForm] = useState(false);
@@ -14,11 +19,26 @@ export default function ApplicationForm({ job }) {
     consent: false
   });
   const [cvFile, setCvFile] = useState(null);
+  const [fileInputKey, setFileInputKey] = useState(0);
+  const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState(null);
 
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    if (file && file.size > MAX_CV_BYTES) {
+      setSubmitStatus({ type: 'error', message: 'Your CV is larger than 4MB. Please upload a smaller file.' });
+      setCvFile(null);
+      setFileInputKey((k) => k + 1);
+      return;
+    }
+    setSubmitStatus(null);
+    setCvFile(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setSubmitStatus(null);
 
@@ -26,30 +46,21 @@ export default function ApplicationForm({ job }) {
     Object.keys(formData).forEach(key => {
       formDataToSend.append(key, formData[key]);
     });
+    formDataToSend.append('website', honeypot);
     if (cvFile) {
       formDataToSend.append('cv', cvFile);
     }
 
-    try {
-      const response = await fetch('/api/forms/career-apply', {
-        method: 'POST',
-        body: formDataToSend
-      });
-
-      const data = await response.json();
-
-      if (response.ok) {
-        setSubmitStatus({ type: 'success', message: 'Application submitted successfully! We will review your application and contact you soon.' });
-        setFormData({ name: '', email: '', phone: '', position: job.title, coverLetter: '', consent: false });
-        setCvFile(null);
-      } else {
-        setSubmitStatus({ type: 'error', message: data.error || 'Something went wrong. Please try again.' });
-      }
-    } catch (error) {
-      setSubmitStatus({ type: 'error', message: 'Network error. Please try again.' });
-    } finally {
-      setIsSubmitting(false);
+    const result = await submitForm('/api/forms/career-apply', formDataToSend);
+    if (result.ok) {
+      setSubmitStatus({ type: 'success', message: 'Application submitted successfully! We will review your application and contact you soon.' });
+      setFormData({ name: '', email: '', phone: '', position: job.title, coverLetter: '', consent: false });
+      setCvFile(null);
+      setFileInputKey((k) => k + 1);
+    } else {
+      setSubmitStatus({ type: 'error', message: result.error });
     }
+    setIsSubmitting(false);
   };
 
   return (
@@ -74,7 +85,8 @@ export default function ApplicationForm({ job }) {
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={handleSubmit} className="relative space-y-6">
+                <HoneypotField value={honeypot} onChange={setHoneypot} />
                 <div>
                   <label className="block text-sm font-medium mb-2" htmlFor="name">Full Name *</label>
                   <input
@@ -113,13 +125,14 @@ export default function ApplicationForm({ job }) {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium mb-2" htmlFor="cv">CV/Resume * (PDF, max 10MB)</label>
+                  <label className="block text-sm font-medium mb-2" htmlFor="cv">CV/Resume * (PDF or Word, max 4MB)</label>
                   <input
+                    key={fileInputKey}
                     id="cv"
                     type="file"
                     accept=".pdf,.doc,.docx"
                     required
-                    onChange={(e) => setCvFile(e.target.files[0])}
+                    onChange={handleFileChange}
                     className="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
